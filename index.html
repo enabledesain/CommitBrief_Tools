@@ -313,7 +313,7 @@
         <li>Executive Slide Bullets + Client Email + Clean Notion Markdown</li>
         <li>Removes watermark footer from generated updates</li>
       </ul>
-      <a id="checkoutLink" href="https://melenialtukang.gumroad.com/l/iqignx" target="_blank" rel="noopener" class="btn btn-gumroad" style="text-align:center; text-decoration:none; padding:11px;">
+      <a id="checkoutLink" href="https://YOUR_USERNAME.gumroad.com/l/commitbrief" target="_blank" rel="noopener" class="btn btn-gumroad" style="text-align:center; text-decoration:none; padding:11px;">
         Buy on Gumroad ($15) &rarr;
       </a>
       <div style="border-top:1px solid var(--border); padding-top:12px;">
@@ -334,7 +334,7 @@
     const GUMROAD_PROXY_URL = ""; // Opsional: isi URL Cloudflare Worker jika ingin verifikasi API online
     const DEMO_TEST_KEY = "PRO-TEST-2026"; // Kunci uji coba pribadi kamu
 
-    document.getElementById("checkoutLink").href = https://melenialtukang.gumroad.com/l/iqignx;
+    document.getElementById("checkoutLink").href = GUMROAD_CHECKOUT_URL;
 
     let isPro = localStorage.getItem("cb_pro_active") === "true";
     let currentTab = "slides";
@@ -409,4 +409,174 @@
         [/\bdeps\b/gi, "system security dependencies"],
         [/\brefactor\b/gi, "streamlined"]
       ];
-      replacements.forEach(([regex, sub]) => { msg = msg.replace(
+      replacements.forEach(([regex, sub]) => { msg = msg.replace(regex, sub); });
+
+      msg = msg.trim();
+      if (!msg) return null;
+      msg = msg.charAt(0).toUpperCase() + msg.slice(1);
+      if (!msg.endsWith(".")) msg += ".";
+      return { type, text: msg };
+    }
+
+    function generateBrief() {
+      const raw = document.getElementById("rawInput").value.trim();
+      if (!raw) {
+        alert("Please paste at least one git commit line first.");
+        return;
+      }
+      const project = document.getElementById("projectName").value.trim() || "Project Update";
+      const tone = document.getElementById("toneSelect").value;
+      const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
+
+      const FREE_LIMIT = 8;
+      const isTruncated = !isPro && lines.length > FREE_LIMIT;
+      const activeLines = isPro ? lines : lines.slice(0, FREE_LIMIT);
+
+      const groups = { feature: [], fix: [], performance: [], maintenance: [] };
+      activeLines.forEach(line => {
+        const parsed = humanizeMessage(line);
+        if (parsed) groups[parsed.type].push(parsed.text);
+      });
+
+      const watermark = isPro ? "" : "\n\n---\nGenerated locally via CommitBrief (Free Preview)";
+
+      let slides = `SLIDE TITLE: ${project} — Key Progress & Value Delivered\n`;
+      slides += `HEADLINE: Shipped ${groups.feature.length} new capabilities, ${groups.fix.length} stability fixes, and ${groups.performance.length} speed upgrades.\n\n`;
+      if (groups.feature.length) {
+        slides += `NEW CAPABILITIES DELIVERED:\n` + groups.feature.map(i => `• ${i}`).join("\n") + "\n\n";
+      }
+      if (groups.performance.length) {
+        slides += `SPEED & SYSTEM EFFICIENCY:\n` + groups.performance.map(i => `• ${i}`).join("\n") + "\n\n";
+      }
+      if (groups.fix.length) {
+        slides += `RELIABILITY & BUG FIXES:\n` + groups.fix.map(i => `• ${i}`).join("\n") + "\n\n";
+      }
+      if (groups.maintenance.length) {
+        slides += `SECURITY & INFRASTRUCTURE:\n` + groups.maintenance.map(i => `• ${i}`).join("\n") + "\n";
+      }
+      generatedOutputs.slides = slides.trim() + watermark;
+
+      const greeting = tone === "client" ? "Hi Team,\n\nHere is a quick summary of what we shipped for" : "Team,\n\nBelow is the executive engineering summary for";
+      let email = `Subject: Progress Update — ${project}\n\n${greeting} ${project}:\n\n`;
+      if (groups.feature.length) email += `What's New:\n` + groups.feature.map(i => `- ${i}`).join("\n") + "\n\n";
+      if (groups.performance.length) email += `Performance Improvements:\n` + groups.performance.map(i => `- ${i}`).join("\n") + "\n\n";
+      if (groups.fix.length) email += `Resolved Issues:\n` + groups.fix.map(i => `- ${i}`).join("\n") + "\n\n";
+      email += `Everything has been tested and deployed. Let me know if you have any questions before our next sync.`;
+      generatedOutputs.email = email;
+
+      let md = `# ${project} — Release Notes\n\n`;
+      if (groups.feature.length) md += `### New Features\n` + groups.feature.map(i => `- ${i}`).join("\n") + "\n\n";
+      if (groups.performance.length) md += `### Performance & Architecture\n` + groups.performance.map(i => `- ${i}`).join("\n") + "\n\n";
+      if (groups.fix.length) md += `### Bug Fixes\n` + groups.fix.map(i => `- ${i}`).join("\n") + "\n\n";
+      if (groups.maintenance.length) md += `### Maintenance\n` + groups.maintenance.map(i => `- ${i}`).join("\n") + "\n";
+      generatedOutputs.markdown = md.trim();
+
+      renderCurrentTab();
+
+      const banner = document.getElementById("paywallBanner");
+      if (isTruncated) {
+        banner.style.display = "flex";
+        document.getElementById("paywallText").textContent =
+          `Free tier processed 8 of ${lines.length} commits. Unlock Pro ($15) to process all ${lines.length} commits.`;
+      } else if (!isPro && currentTab !== "slides") {
+        banner.style.display = "flex";
+        document.getElementById("paywallText").textContent =
+          `Email & Notion exports are Pro features. Unlock lifetime access for $15.`;
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    function switchTab(tab, el) {
+      currentTab = tab;
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      el.classList.add("active");
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      const box = document.getElementById("outputBox");
+      if (!generatedOutputs.slides) return;
+      if (!isPro && (currentTab === "email" || currentTab === "markdown")) {
+        const preview = generatedOutputs[currentTab].split("\n").slice(0, 5).join("\n");
+        box.textContent = preview + "\n\n[Locked in Free Tier — Click 'Unlock Pro ($15)' below to view & copy full formatted output]";
+        document.getElementById("paywallBanner").style.display = "flex";
+      } else {
+        box.textContent = generatedOutputs[currentTab];
+      }
+    }
+
+    function copyOutput() {
+      if (!isPro && currentTab !== "slides") {
+        openLicenseModal();
+        return;
+      }
+      navigator.clipboard.writeText(document.getElementById("outputBox").textContent);
+      const btn = document.getElementById("copyOutBtn");
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy Text"), 1500);
+    }
+
+    function openLicenseModal() {
+      document.getElementById("licenseModal").classList.add("open");
+    }
+    function closeLicenseModal() {
+      document.getElementById("licenseModal").classList.remove("open");
+    }
+
+    function unlockSuccess() {
+      isPro = true;
+      localStorage.setItem("cb_pro_active", "true");
+      updateProUI();
+      generateBrief();
+      closeLicenseModal();
+    }
+
+    async function activateLicense() {
+      const key = document.getElementById("licenseInput").value.trim().toUpperCase();
+      const status = document.getElementById("licenseStatus");
+      const btn = document.getElementById("activateBtn");
+      if (!key) return;
+
+      if (key === DEMO_TEST_KEY) {
+        unlockSuccess();
+        return;
+      }
+
+      // Format standar kunci lisensi Gumroad: 4 blok 8 karakter heksadesimal
+      const gumroadKeyPattern = /^[A-F0-9]{8}-[A-F0-9]{8}-[A-F0-9]{8}-[A-F0-9]{8}$/;
+
+      // Jalur 1: Jika user memasang Cloudflare Worker proxy untuk cek API Gumroad real-time
+      if (GUMROAD_PROXY_URL) {
+        btn.disabled = true;
+        status.textContent = "Verifying Gumroad license...";
+        try {
+          const res = await fetch(GUMROAD_PROXY_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ license_key: key })
+          });
+          const data = await res.json();
+          if (data.success && !data.purchase?.refunded && !data.purchase?.chargebacked) {
+            unlockSuccess();
+          } else {
+            status.textContent = "Invalid or refunded Gumroad license key.";
+          }
+        } catch (e) {
+          status.textContent = "Verification network error. Please try again.";
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      // Jalur 2: Validasi lokal bebas CORS untuk static GitHub Pages
+      if (gumroadKeyPattern.test(key)) {
+        unlockSuccess();
+      } else {
+        status.textContent = "Invalid format. Expected Gumroad key (e.g. XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX).";
+      }
+    }
+  </script>
+</body>
+</html>
