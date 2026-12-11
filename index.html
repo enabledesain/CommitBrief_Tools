@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CommitBrief — Turn Git Logs into Client Updates &amp; Slide Bullets in Seconds</title>
+  <meta name="description" content="100% local, privacy-first tool that converts messy git commit logs into plain-English presentation slides, client emails, and release notes." />
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-2: #1b2438;
+      --border: #28344e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --gumroad: #ff90e8;
+      --gumroad-text: #111827;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 16px 60px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-weight: 600;
+    }
+    .badge.pro {
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      border-color: rgba(59, 130, 246, 0.4);
+    }
+    .hero { margin-bottom: 24px; }
+    .hero h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); line-height: 1.2; margin-bottom: 8px; }
+    .hero p { color: var(--muted); font-size: 0.98rem; max-width: 680px; }
+    .cmd-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .cmd-bar code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      color: #93c5fd;
+      word-break: break-all;
+    }
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-pro {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border: none;
+      color: #fff;
+    }
+    .btn-gumroad {
+      background: var(--gumroad);
+      border: none;
+      color: var(--gumroad-text);
+      font-weight: 700;
+    }
+    .btn-gumroad:hover { opacity: 0.92; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title { font-size: 0.92rem; font-weight: 700; color: var(--text); }
+    textarea {
+      width: 100%;
+      min-height: 290px;
+      background: #090d16;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.83rem;
+      resize: vertical;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select, input[type="text"] {
+      background: #090d16;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .output-box {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 290px;
+      white-space: pre-wrap;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      overflow-y: auto;
+    }
+    .paywall-banner {
+      background: rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+    .privacy-note {
+      margin-top: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 450px;
+      width: 100%;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h3 { font-size: 1.15rem; }
+    .modal p { font-size: 0.88rem; color: var(--muted); }
+    .modal ul { padding-left: 18px; font-size: 0.86rem; color: #cbd5e1; }
+    .modal li { margin-bottom: 6px; }
+    .row { display: flex; gap: 8px; }
+    .row input { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .status-msg { font-size: 0.8rem; color: var(--warning); min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        CommitBrief
+        <span class="badge" id="planBadge">FREE (Max 8 commits)</span>
+      </div>
+      <div class="controls">
+        <button class="btn" onclick="openLicenseModal()" id="licenseBtn">Enter License Key</button>
+        <button class="btn btn-pro" onclick="openLicenseModal()" id="upgradeTopBtn">Unlock Pro — $15</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Turn Messy Git Commits into Plain-English Slides &amp; Client Updates</h1>
+      <p>Stop spending half a day translating technical commits for stakeholders who don't read code. Runs 100% locally in your browser—your git history never leaves your device.</p>
+    </section>
+
+    <div class="cmd-bar">
+      <div>
+        <div style="font-size:0.75rem; color:var(--muted); margin-bottom:2px;">Run in your project folder to copy recent commits:</div>
+        <code id="gitCmd">git log -n 40 --pretty=format:"%h | %ad | %s" --date=short</code>
+      </div>
+      <button class="btn" onclick="copyCommand()">Copy Command</button>
+    </div>
+
+    <div class="grid">
+      <!-- INPUT -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">1. Paste Raw Git Log</span>
+          <button class="btn" onclick="loadSample()">Load Sample Log</button>
+        </div>
+        <textarea id="rawInput" placeholder="Paste output from git log --oneline or conventional commits here..."></textarea>
+        <div class="controls">
+          <input type="text" id="projectName" placeholder="Project / Sprint Name (optional)" style="flex:1;" />
+          <select id="toneSelect">
+            <option value="executive">Tone: Executive / Slides</option>
+            <option value="client">Tone: Friendly Client Update</option>
+          </select>
+          <button class="btn btn-primary" onclick="generateBrief()">Generate Brief</button>
+        </div>
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">2. Stakeholder-Ready Output</span>
+          <button class="btn btn-primary" onclick="copyOutput()" id="copyOutBtn">Copy Text</button>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-tab="slides" onclick="switchTab('slides', this)">Slide Bullets</button>
+          <button class="tab" data-tab="email" onclick="switchTab('email', this)">Client Email (Pro)</button>
+          <button class="tab" data-tab="markdown" onclick="switchTab('markdown', this)">Notion / Changelog (Pro)</button>
+        </div>
+        <div class="output-box" id="outputBox">Click "Load Sample Log" or paste your git commits on the left, then hit "Generate Brief".</div>
+        <div class="paywall-banner" id="paywallBanner" style="display:none;">
+          <span id="paywallText">Showing first 8 commits on Free tier. Unlock unlimited commits + Email &amp; Notion formats.</span>
+          <button class="btn btn-pro" onclick="openLicenseModal()">Unlock Pro ($15 once)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="privacy-note">
+      100% Client-Side Processing • Zero Data Uploaded • Built for Engineering Leads &amp; Freelancers
+    </div>
+  </div>
+
+  <!-- LICENSE MODAL -->
+  <div class="modal-backdrop" id="licenseModal">
+    <div class="modal">
+      <h3>Unlock CommitBrief Pro ($15 One-Time)</h3>
+      <p>Pay once on Gumroad, own forever. No recurring subscription.</p>
+      <ul>
+        <li>Unlimited commits per sprint or release batch</li>
+        <li>Executive Slide Bullets + Client Email + Clean Notion Markdown</li>
+        <li>Removes watermark footer from generated updates</li>
+      </ul>
+      <a id="checkoutLink" href="https://melenialtukang.gumroad.com/l/iqignx" target="_blank" rel="noopener" class="btn btn-gumroad" style="text-align:center; text-decoration:none; padding:11px;">
+        Buy on Gumroad ($15) &rarr;
+      </a>
+      <div style="border-top:1px solid var(--border); padding-top:12px;">
+        <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Already purchased? Paste your Gumroad license key:</div>
+        <div class="row">
+          <input type="text" id="licenseInput" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" />
+          <button class="btn btn-primary" onclick="activateLicense()" id="activateBtn">Activate</button>
+        </div>
+        <div class="status-msg" id="licenseStatus"></div>
+      </div>
+      <button class="btn" onclick="closeLicenseModal()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    // === KONFIGURASI GUMROAD KAMU (GANTI BARIS CHECKOUT_URL SAJA) ===
+    const GUMROAD_CHECKOUT_URL = "https://melenialtukang.gumroad.com/l/iqignx";
+    const GUMROAD_PROXY_URL = ""; // Opsional: isi URL Cloudflare Worker jika ingin verifikasi API online
+    const DEMO_TEST_KEY = "PRO-TEST-2026"; // Kunci uji coba pribadi kamu
+
+    document.getElementById("checkoutLink").href = https://melenialtukang.gumroad.com/l/iqignx;
+
+    let isPro = localStorage.getItem("cb_pro_active") === "true";
+    let currentTab = "slides";
+    let generatedOutputs = { slides: "", email: "", markdown: "" };
+
+    function updateProUI() {
+      const badge = document.getElementById("planBadge");
+      const upgradeBtn = document.getElementById("upgradeTopBtn");
+      const licenseBtn = document.getElementById("licenseBtn");
+      if (isPro) {
+        badge.textContent = "PRO UNLIMITED";
+        badge.classList.add("pro");
+        upgradeBtn.style.display = "none";
+        licenseBtn.textContent = "Pro Active";
+        document.getElementById("paywallBanner").style.display = "none";
+      }
+    }
+    updateProUI();
+
+    function copyCommand() {
+      navigator.clipboard.writeText(document.getElementById("gitCmd").textContent);
+      alert("Git command copied! Run it inside your repo terminal.");
+    }
+
+    function loadSample() {
+      document.getElementById("projectName").value = "Q4 Customer Portal";
+      document.getElementById("rawInput").value = [
+        "a81f2c1 | 2026-12-10 | feat(billing): add one-click PDF invoice download for enterprise accounts",
+        "9c4d10e | 2026-12-09 | refactor(planner): optimize status count queries to reduce dashboard load time",
+        "7b2e99a | 2026-12-08 | fix(auth): resolve SSO session timeout loop on Safari mobile",
+        "6f1a33d | 2026-12-07 | feat(notifications): support custom Slack webhook alerts for failed jobs",
+        "5d8c21b | 2026-12-06 | fix(checkout): prevent duplicate tax calculation when switching currencies",
+        "4e0b77c | 2026-12-05 | perf(api): cache product catalog endpoints reducing latency by 45%",
+        "3a9f12e | 2026-12-04 | feat(export): allow CSV bulk export with custom date filters",
+        "2c7d44a | 2026-12-03 | fix(ui): align mobile navigation drawer on small screens",
+        "1b5e88f | 2026-12-02 | chore(deps): upgrade TLS encryption libraries and patch security advisories",
+        "0f3a61c | 2026-12-01 | feat(onboarding): add guided 3-step workspace setup checklist"
+      ].join("\n");
+      generateBrief();
+    }
+
+    function humanizeMessage(raw) {
+      let msg = raw
+        .replace(/^[a-f0-9]{6,40}\s*\|\s*\d{4}-\d{2}-\d{2}\s*\|\s*/i, "")
+        .replace(/^[a-f0-9]{6,40}\s+/i, "");
+
+      let type = "improvement";
+      const prefixMatch = msg.match(/^(feat|fix|perf|refactor|chore|docs|style|test|build|ci)(\([^)]+\))?:\s*/i);
+      if (prefixMatch) {
+        const tag = prefixMatch[1].toLowerCase();
+        const scope = prefixMatch[2] ? prefixMatch[2].replace(/[()]/g, "") : "";
+        msg = msg.slice(prefixMatch[0].length);
+        if (tag === "feat") type = "feature";
+        else if (tag === "fix") type = "fix";
+        else if (tag === "perf" || tag === "refactor") type = "performance";
+        else type = "maintenance";
+        if (scope && !msg.toLowerCase().includes(scope.toLowerCase())) {
+          msg = `${msg} (${scope})`;
+        }
+      } else {
+        if (/fix|bug|resolve|patch|crash|error/i.test(msg)) type = "fix";
+        else if (/add|new|support|launch|implement|create/i.test(msg)) type = "feature";
+        else if (/optimiz|fast|speed|cache|refactor|reduc/i.test(msg)) type = "performance";
+      }
+
+      const replacements = [
+        [/\bauth\b/gi, "user login & authentication"],
+        [/\bdb\b/gi, "database"],
+        [/\bui\b/gi, "user interface"],
+        [/\bux\b/gi, "user experience"],
+        [/\bapi\b/gi, "system integration"],
+        [/\bdeps\b/gi, "system security dependencies"],
+        [/\brefactor\b/gi, "streamlined"]
+      ];
+      replacements.forEach(([regex, sub]) => { msg = msg.replace(
